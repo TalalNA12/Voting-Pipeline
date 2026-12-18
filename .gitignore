@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Pipeline & test artifacts
+test-results/
+functional-reports/
+load-reports/
+build/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Private keys & secrets (NEVER commit!)
+*.pem
+*.key
+*.ppk
+.env
+

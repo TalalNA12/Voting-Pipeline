@@ -1,0 +1,89 @@
+# Docker Compose stack used in Stage 5 (Selenium Functional Testing) and local development.
+# Uses the freshly built Docker images via environment variables (or builds locally if unset).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: voting-test-postgres
+    environment:
+      POSTGRES_DB: votingdb
+      POSTGRES_USER: votinguser
+      POSTGRES_PASSWORD: votingpass
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U votinguser -d votingdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - voting-test-net
+
+  vote-service:
+    image: ${VOTE_IMAGE:-voting-vote-service:local}
+    build:
+      context: ./services/vote-service
+    container_name: voting-test-vote
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: votingdb
+      POSTGRES_USER: votinguser
+      POSTGRES_PASSWORD: votingpass
+      APP_VERSION: ${APP_VERSION:-v1.0}
+      VOTE_HASH_ITERATIONS: "1000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - voting-test-net
+
+  results-service:
+    image: ${RESULTS_IMAGE:-voting-results-service:local}
+    build:
+      context: ./services/results-service
+    container_name: voting-test-results
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: votingdb
+      POSTGRES_USER: votinguser
+      POSTGRES_PASSWORD: votingpass
+      VOTE_SERVICE_URL: http://vote-service:5001
+      APP_VERSION: ${APP_VERSION:-v1.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vote-service:
+        condition: service_started
+    networks:
+      - voting-test-net
+
+  frontend-service:
+    image: ${FRONTEND_IMAGE:-voting-frontend-service:local}
+    build:
+      context: ./services/frontend-service
+    container_name: voting-test-frontend
+    ports:
+      - "5050:5000"
+    environment:
+      VOTE_SERVICE_URL: http://vote-service:5001
+      RESULTS_SERVICE_URL: http://results-service:5002
+      APP_VERSION: ${APP_VERSION:-v1.0}
+    depends_on:
+      - vote-service
+      - results-service
+    networks:
+      - voting-test-net
+
+  selenium-chrome:
+    image: selenium/standalone-chrome:4.24.0
+    container_name: voting-test-selenium
+    shm_size: 1gb
+    ports:
+      - "4444:4444"
+    networks:
+      - voting-test-net
+
+networks:
+  voting-test-net:
+    name: voting-test-net
+    driver: bridge

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voting Pipeline Cloud</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1 id="app-title">Voting Pipeline Cloud</h1>
+        <p class="subtitle">CSC418 DevOps Microservices Platform &bull; Flask + PostgreSQL + Kubernetes</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-version" id="version-badge">Version: {{ app_version }}</span>
+        <span class="badge badge-pod" id="pod-badge">Pod: {{ hostname }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Active Polls</span>
+        <span class="stat-value" id="total-polls">{{ total_polls }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Votes Cast</span>
+        <span class="stat-value" id="total-votes">{{ total_votes }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Architecture</span>
+        <span class="stat-value stat-small">3 Services + Postgres</span>
+      </div>
+    </section>
+
+    {% if message %}
+    <div class="alert alert-success" id="flash-message" role="alert">{{ message }}</div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-error" id="flash-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="polls-section">
+      <h2>Live Polls &amp; Results</h2>
+      <div class="polls-grid" id="polls-list">
+        {% for poll in results %}
+        <article class="poll-card" data-poll-id="{{ poll.id }}" id="poll-card-{{ poll.id }}">
+          <div class="poll-header">
+            <h3 class="poll-question">{{ poll.question }}</h3>
+            <span class="leader-pill" id="poll-leader-{{ poll.id }}">Leader: {{ poll.leader }}</span>
+          </div>
+
+          <div class="options-row">
+            <form method="POST" action="{{ url_for('submit_vote') }}" class="vote-form">
+              <input type="hidden" name="poll_id" value="{{ poll.id }}" />
+              <input type="hidden" name="choice" value="A" />
+              <button type="submit" class="btn btn-a" id="vote-btn-{{ poll.id }}-A">
+                Vote: {{ poll.option_a }}
+              </button>
+            </form>
+
+            <form method="POST" action="{{ url_for('submit_vote') }}" class="vote-form">
+              <input type="hidden" name="poll_id" value="{{ poll.id }}" />
+              <input type="hidden" name="choice" value="B" />
+              <button type="submit" class="btn btn-b" id="vote-btn-{{ poll.id }}-B">
+                Vote: {{ poll.option_b }}
+              </button>
+            </form>
+          </div>
+
+          <div class="bars">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>{{ poll.option_a }}</span>
+                <span id="votes-{{ poll.id }}-A">{{ poll.votes_a }} votes ({{ poll.percent_a }}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill fill-a" style="width: {{ poll.percent_a }}%;"></div>
+              </div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>{{ poll.option_b }}</span>
+                <span id="votes-{{ poll.id }}-B">{{ poll.votes_b }} votes ({{ poll.percent_b }}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill fill-b" style="width: {{ poll.percent_b }}%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="poll-footer">
+            <span id="poll-total-{{ poll.id }}">Total votes: {{ poll.total_votes }}</span>
+          </footer>
+        </article>
+        {% else %}
+        <p class="empty-state">No polls available yet. Create one below!</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="create-section">
+      <h2>Create a New Poll</h2>
+      <form method="POST" action="{{ url_for('create_poll') }}" class="create-form" id="create-poll-form">
+        <div class="form-group">
+          <label for="question">Poll Question</label>
+          <input type="text" id="question" name="question" placeholder="e.g., Best cloud provider for Kubernetes?" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="option_a">Option A</label>
+            <input type="text" id="option_a" name="option_a" placeholder="e.g., AWS" required />
+          </div>
+          <div class="form-group">
+            <label for="option_b">Option B</label>
+            <input type="text" id="option_b" name="option_b" placeholder="e.g., GCP" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="create-poll-submit">Create Poll</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Voting Pipeline Cloud &bull; Prometheus metrics at <code>/metrics</code> &bull; Cluster health at <code>/api/status</code></p>
+    </div>
+  </footer>
+</body>
+</html>
