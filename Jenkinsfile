@@ -61,11 +61,11 @@ pipeline {
             steps {
                 echo '=== Stage 1: Fetching microservices source code from GitHub ==='
                 checkout scm
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     echo "--------------------------------------------------"
                     echo "Repository URL  : $(git config --get remote.origin.url || echo 'N/A')"
-                    echo "Current Branch  : $(git rev-parse --abbrev-ref HEAD)"
+                    echo "Current Branch  : ${GIT_BRANCH:-$(git name-rev --name-only HEAD)}"
                     echo "Commit SHA      : $(git rev-parse --short HEAD)"
                     echo "Commit Author   : $(git log -1 --pretty=format:'%an <%ae>')"
                     echo "Commit Message  : $(git log -1 --pretty=format:'%s')"
@@ -84,7 +84,7 @@ pipeline {
                 echo '=== Stage 2: Building individual microservices inside Docker build agent ==='
                 script {
                     docker.image('python:3.11-slim').inside('-e HOME=/tmp -e PIP_CACHE_DIR=/tmp/.pip-cache') {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             for svc in vote-service results-service frontend-service; do
                                 echo ">>> [BUILD] Resolving dependencies & compiling ${svc}..."
@@ -108,7 +108,7 @@ pipeline {
                 echo '=== Stage 3: Running automated pytest unit tests for each microservice ==='
                 script {
                     docker.image('python:3.11-slim').inside('-e HOME=/tmp -e PIP_CACHE_DIR=/tmp/.pip-cache') {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             mkdir -p test-results
                             for svc in vote-service results-service frontend-service; do
@@ -140,7 +140,7 @@ pipeline {
                     if (params.DOCKERHUB_USER == 'REPLACE_WITH_DOCKERHUB_USER') {
                         error('Please set the DOCKERHUB_USER build parameter to your DockerHub username!')
                     }
-                    sh '''
+                    sh '''#!/usr/bin/env bash
                         set -euo pipefail
                         docker build --build-arg APP_VERSION="${APP_VERSION}" \
                             -t "${VOTE_IMAGE}" \
@@ -165,7 +165,7 @@ pipeline {
                         usernameVariable: 'DH_USER',
                         passwordVariable: 'DH_PASS'
                     )]) {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             echo "${DH_PASS}" | docker login -u "${DH_USER}" --password-stdin
                             docker push "${VOTE_IMAGE}"
@@ -189,7 +189,7 @@ pipeline {
                 echo '=== Stage 5: Running Selenium WebDriver functional tests against live stack ==='
                 script {
                     try {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             mkdir -p functional-reports/screenshots
                             docker compose -f docker-compose.test.yml down -v --remove-orphans || true
@@ -198,7 +198,7 @@ pipeline {
 
                         // Execute pytest + Selenium inside Python container on the same Docker network
                         docker.image('python:3.11-slim').inside('--network voting-test-net -e HOME=/tmp -e PIP_CACHE_DIR=/tmp/.pip-cache') {
-                            sh '''
+                            sh '''#!/usr/bin/env bash
                                 set -euo pipefail
                                 python -m venv /tmp/selenium-venv
                                 /tmp/selenium-venv/bin/pip install --no-cache-dir -q -r tests/functional/requirements.txt
@@ -230,7 +230,7 @@ pipeline {
         stage('6. Kubernetes Deployment') {
             steps {
                 echo '=== Stage 6: Deploying microservices, PV/PVC, Services, and HPA to Minikube ==='
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     kubectl cluster-info
                     mkdir -p build/k8s-rendered
@@ -260,8 +260,8 @@ pipeline {
 
                     MINIKUBE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
                     echo "Verifying application endpoint: http://${MINIKUBE_IP}:30080/api/status"
-                    for i in $(seq 1 15); do
-                        if curl -sf "http://${MINIKUBE_IP}:30080/api/status" | grep -q '"healthy": true'; then
+                    for i in $(seq 1 20); do
+                        if curl -sf "http://${MINIKUBE_IP}:30080/api/status" | grep -Eq '"healthy":[[:space:]]*true'; then
                             echo "Application cluster is HEALTHY!"
                             break
                         fi
@@ -273,7 +273,7 @@ pipeline {
 
                 script {
                     if (params.RUN_K8S_RESILIENCE_DEMOS) {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             chmod +x scripts/*.sh
                             export MINIKUBE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
@@ -293,7 +293,7 @@ pipeline {
         stage('7. Prometheus & Grafana Monitoring') {
             steps {
                 echo '=== Stage 7: Deploying Prometheus, kube-state-metrics, and Grafana ==='
-                sh '''
+                sh '''#!/usr/bin/env bash
                     set -euo pipefail
                     kubectl apply -f k8s/monitoring/namespace.yaml
                     kubectl apply -f k8s/monitoring/kube-state-metrics.yaml
@@ -321,7 +321,7 @@ pipeline {
 
                 script {
                     if (params.RUN_LOCUST_EVALUATION) {
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set -euo pipefail
                             chmod +x scripts/*.sh
                             export MINIKUBE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
@@ -350,7 +350,7 @@ pipeline {
                         sleep(time: params.CLEANUP_DELAY_SECONDS.toInteger(), unit: 'SECONDS')
 
                         echo '=== Stage 8b & 8c: Removing Kubernetes resources, monitoring stack, and local Docker artifacts ==='
-                        sh '''
+                        sh '''#!/usr/bin/env bash
                             set +e
                             # Remove Kubernetes application resources (Deployments, Services, HPA, PVC, PV)
                             kubectl delete -f k8s/base/ --ignore-not-found=true

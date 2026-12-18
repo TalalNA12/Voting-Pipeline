@@ -18,6 +18,7 @@ NORMAL_TIME="${NORMAL_TIME:-30s}"
 HIGH_TIME="${HIGH_TIME:-90s}"
 
 mkdir -p "${REPORT_DIR}"
+chmod 777 "${REPORT_DIR}" || true
 
 run_locust() {
   local name="$1"
