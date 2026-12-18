@@ -26,8 +26,10 @@ ROLLOUT_LOG="/tmp/rolling_update_probe.log"
 rm -f "${ROLLOUT_LOG}"
 (
   for i in $(seq 1 45); do
-    RESP=$(curl -s -w " | HTTP %{http_code}" --max-time 3 "${APP_URL}/health" || echo "FAILED | HTTP 000")
-    echo "$(date -u '+%H:%M:%S') #${i}: ${RESP}" >> "${ROLLOUT_LOG}"
+    BODY=$(curl -s --max-time 3 -w "\n%{http_code}" "${APP_URL}/health" || printf "FAILED\n000")
+    CODE=$(echo "${BODY}" | tail -n 1)
+    JSON=$(echo "${BODY}" | head -n 1 | tr -d '\r\n')
+    echo "$(date -u '+%H:%M:%S') #${i}: ${JSON} | HTTP ${CODE}" >> "${ROLLOUT_LOG}"
     sleep 1
   done
 ) &
