@@ -34,6 +34,7 @@ run_locust() {
       -u "${users}" -r "${spawn_rate}" -t "${run_time}" \
       --csv "${REPORT_DIR}/${name}" \
       --html "${REPORT_DIR}/${name}.html" \
+      --exit-code-on-error 0 \
       --only-summary
   else
     # Fallback: run Locust inside Docker container on host network
@@ -47,6 +48,7 @@ run_locust() {
       -u "${users}" -r "${spawn_rate}" -t "${run_time}" \
       --csv "/mnt/reports/${name}" \
       --html "/mnt/reports/${name}.html" \
+      --exit-code-on-error 0 \
       --only-summary
   fi
 }

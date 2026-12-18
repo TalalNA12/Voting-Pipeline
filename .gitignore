@@ -10,6 +10,7 @@ venv/
 test-results/
 functional-reports/
 load-reports/
+report-screenshots/
 build/
 
 # IDE / OS
