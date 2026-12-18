@@ -84,3 +84,13 @@ docker compose -f docker-compose.test.yml down -v
 
 ### Deploy on AWS EC2 + Jenkins + Minikube
 Follow the step-by-step walkthrough in [`docs/AWS_EC2_AND_JENKINS_GUIDE.md`](docs/AWS_EC2_AND_JENKINS_GUIDE.md).
+
+---
+
+## Repository & Container Registry Links
+
+- **GitHub Repository**: https://github.com/TalalNA12/Voting-Pipeline
+- **DockerHub Images**:
+  - `talalna12/voting-vote-service`
+  - `talalna12/voting-results-service`
+  - `talalna12/voting-frontend-service`
